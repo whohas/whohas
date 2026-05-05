@@ -501,7 +501,7 @@ sub netbsd_old {
 	my $distroname = "NetBSD";
 	my $file = "$confdir/$distroname.list";
 	# if the list file exists and is recent, use its contents, otherwise download and parse a fresh copy
-	if (-s $file && `date +%Y-%m-%d` =~ (split / /, `ls -l $file`)[6]) {
+	if (-s $file && _cache_is_fresh($file)) {
 		open IN, $file;
 		chomp (my @lines = <IN>);
 		for (my $i = 0; $i<@lines;$i++) {
@@ -582,7 +582,7 @@ sub openbsd {
 	my $file = "$confdir/$distroname\_$rel.list";
 
 	# if the list file exists and is recent, use its contents, otherwise download and parse a fresh copy
-	if (-s $file && `date +%Y-%m-%d` =~ (split / /, `ls -l $file`)[6]) {
+	if (-s $file && _cache_is_fresh($file)) {
 		open IN, $file;
 		chomp (my @lines = <IN>);
 		for (my $i = 0; $i<@lines;$i++) {
@@ -1221,7 +1221,7 @@ sub template_listing {
 	# prepare a list file
 	my $file = "$confdir/$distroname.list";
 	# if the list file exists and is recent, use its contents, otherwise download and parse a fresh copy
-	if (-s $file && `date +%Y-%m-%d` =~ (split / /, `ls -l $file`)[6]) {
+	if (-s $file && _cache_is_fresh($file)) {
 		open IN, $file;
 		chomp (my @lines = <IN>);
 		for (my $i = 0; $i<@lines;$i++) {
@@ -1374,6 +1374,16 @@ sub pretty_print {
 		}
 	}
 	print $colvals[@colvals-1]."\n"; #last column is unrestricted in length
+}
+
+sub _cache_is_fresh {
+	my $mtime = (stat($_[0]))[9];
+	return 0 unless $mtime;
+	my ($sec,$min,$hour,$mday,$mon,$year) = localtime($mtime);
+	my $date_str = sprintf("%04d-%02d-%02d", $year+1900, $mon+1, $mday);
+	my ($sec2,$min2,$hour2,$mday2,$mon2,$year2) = localtime(time());
+	my $today_str = sprintf("%04d-%02d-%02d", $year2+1900, $mon2+1, $mday2);
+	return $date_str eq $today_str;
 }
 
 sub trim {
