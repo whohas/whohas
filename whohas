@@ -247,7 +247,7 @@ sub fedora {
 		}
 	}
 	for (my $i = 0; $i < @names; $i++) {
-		if ($names[$i] =~ /$searchy/i) {
+		if ($names[$i] =~ /\Q$searchy\E/i) {
 			&pretty_print($cols,@columns,$distroname,$names[$i],$versions[$i],$sizes[$i],$dates[$i],$repos[$i],$urls[$i]);
 		}
 	}
@@ -477,7 +477,7 @@ sub search_by_name { # versions, sizes, dates, repos, urls
 	my @repos;
 	my @urls;
 	for (my $i = 0;$i<@ininames;$i++) {
-		if ($ininames[$i] =~ /$search/i) {
+		if ($ininames[$i] =~ /\Q$search\E/i) {
 			push @names,    $ininames[$i];
 			push @repos,    $inirepos[$i];
 			push @versions, $iniversions[$i];
@@ -609,7 +609,7 @@ sub openbsd {
 	}
 	my $matcher = $_[0];
 	for (my $i = 0; $i < @names; $i++) {
-		if ($names[$i] =~ /$matcher/i) {
+		if ($names[$i] =~ /\Q$matcher\E/i) {
 			&pretty_print($cols,@columns,$distroname,$names[$i],$versions[$i],$sizes[$i],$dates[$i],$repos[$i],$urls[$i]);
 		}
 	}
@@ -637,7 +637,7 @@ sub cygwin {
 			$parts[0] =~ s{^<a href="?}{};
 			$parts[0] =~ s{</a>$}{};
 			my ($temp, $name) = split /"?>/, $parts[0], 2;
-			if ($name =~ /$searchy/i) {
+			if ($name =~ /\Q$searchy\E/i) {
 				my @detailLines = split /\n/, &fetchdoc("$baseurl/$temp");
 				my @highest;
 				for (my $a = 0; $a < @detailLines; $a++) { # incrementing ensures that the highest version number will prevail
