@@ -240,6 +240,7 @@ sub fedora {
 						push @versions, $version;
 						push @dates, $date;
 						push @sizes, $size;
+						push @repos, "";
 						push @urls, "https://apps.fedoraproject.org/packages/$name";
 					}
 				}
@@ -998,6 +999,9 @@ sub arch {
 			push @versions, &remove_td($lines[$i + 2]);
 			push @dates,    &remove_td($lines[$i + 5]);
 			push @names,    &arch_extract_name($lines[$i]);
+			push @repos,    "";
+			push @urls,     "";
+			push @sizes,    "";
 		}
 	}
 	for (my $i = 0; $i < @names; $i++) {
