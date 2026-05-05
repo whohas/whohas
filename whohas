@@ -254,22 +254,6 @@ sub fedora {
 	return ();
 }
 
-sub month_to_digits {
-	$_[0] =~ s/JAN/01/i;
-	$_[0] =~ s/FEB/02/i;
-	$_[0] =~ s/MAR/03/i;
-	$_[0] =~ s/APR/04/i;
-	$_[0] =~ s/MAY/05/i;
-	$_[0] =~ s/JUN/06/i;
-	$_[0] =~ s/JUL/07/i;
-	$_[0] =~ s/AUG/08/i;
-	$_[0] =~ s/SEP/09/i;
-	$_[0] =~ s/OCT/10/i;
-	$_[0] =~ s/NOV/11/i;
-	$_[0] =~ s/DEC/12/i;
-	return ($_[0]);
-}
-
 sub macports {
 	my $baseurl = "https://www.macports.org";
 	my @names;
@@ -330,72 +314,6 @@ sub fink {
 	}
 	return ();
 }
-
-sub fink_get_details {
-	my @repos;
-	my @versions;
-	my @lines = split /\n/, &fetchdoc($_[0]);
-	for (my $i = 60; $i < @lines; $i++) {
-		if ($lines[$i] =~ /10\./) {
-			my @parts = split /nowrap">|<\/div>/, $lines[$i];
-			unless ($parts[5] =~ /not present/ or $parts[5] =~ /unsupported/) {
-				if ($parts[1] =~ /<br>/) {
-					push @repos, (split /<br>/, $parts[1])[0];
-				} else {
-					push @repos, $parts[1];
-				}
-				$parts[5] =~ s/\<\!\-\-.*\-\-\>//;
-				push @versions, $parts[5];
-			}
-		}
-		if ($lines[$i] eq '</table>') {
-			last;
-		}
-	}
-	return (\@versions,\@repos);
-}
-
-sub size_trim {
-	# give at least two significant figures; if a 10^3 edge is encountered, put a dot
-	my $leave =  length($_[0]) % 3;
-	my $threes = (length($_[0]) - $leave) / 3;
-	if ($leave == 0) {
-		$leave = 3;
-		$threes--;
-	}
-	
-	my @parts = split //, $_[0];
-	my $retval = join "", @parts[0..($leave-1)];
-	if (length($retval)==1 && $threes > 0) {
-		# add one more significant figure
-		my $add_sf = $parts[$leave];
-		if ($parts[$leave+1] > 4) {
-			# rounding
-			$add_sf++;
-			if ($add_sf == 10) {
-				$add_sf = 0;
-				$retval++;
-				if ($retval == 10) {
-					return(&size_trim($retval*(1000**$threes)));
-				}
-			}
-		}
-		$retval .= ".$add_sf";
-	} elsif (defined($parts[$leave]) && $parts[$leave] > 4) { # instead of defined(...), ($threes > 0) is also possible
-		my $before = length($retval);
-		# rounding
-		$retval++;
-		if (length($retval) > $before) {
-			return(&size_trim($retval*(1000**$threes)));
-		}
-	}
-	my @suffixes = ("k","M","G");
-	if ($threes > 0) {
-		$retval .= $suffixes[($threes-1)];
-	}
-	return $retval;
-}
-
 
 sub freebsd {
 	my $query = "https://www.freebsd.org/cgi/ports.cgi?query=".$_[0]."&stype=all";
@@ -487,58 +405,6 @@ sub search_by_name { # versions, sizes, dates, repos, urls
 		}
 	}
 	return(\@names,\@versions,\@sizes,\@dates,\@repos,\@urls);
-}
-
-sub netbsd_old {
-	my $netbsdbase = "ftp://ftp.netbsd.org/pub/NetBSD/packages/pkgsrc/";
-	my @ininames;
-	my @iniversions;
-	my @iniurls;
-	my @inirepos;
-	my @inisizes;
-	my @inidates;
-	my $now = 0;
-	my $distroname = "NetBSD";
-	my $file = "$confdir/$distroname.list";
-	# if the list file exists and is recent, use its contents, otherwise download and parse a fresh copy
-	if (-s $file && `date +%Y-%m-%d` =~ (split / /, `ls -l $file`)[6]) {
-		open IN, $file;
-		chomp (my @lines = <IN>);
-		for (my $i = 0; $i<@lines;$i++) {
-			($ininames[$i],$iniversions[$i],$iniurls[$i]) = split /\t/, $lines[$i];
-		}
-		close IN;
-	} else {
-		my @lines = split /\n/, &fetchdoc($netbsdbase."README-all.html");
-		for (my $i = 10; $i < @lines; $i++) {
-			if ($lines[$i] =~ /^<!-- [0-9A-Za-z]/) {
-				my @parts = split / /, $lines[$i];
-				($ininames[$now],$iniversions[$now]) = &combos($parts[1]);
-				$now++;
-				@parts = split /a href="|">/, $lines[$i];
-				push @iniurls, $netbsdbase.$parts[1];
-				push @inirepos, "";
-				push @inisizes, "";
-				push @inidates, "";
-			}
-		}
-		open OUT, ">$file";
-		for (my $i = 0; $i < @iniurls;$i++) {
-			print OUT "$ininames[$i]\t$iniversions[$i]\t$iniurls[$i]\n";
-		}
-		close OUT;
-	}
-	my ($p1,$p2,$p3,$p4,$p5,$p6) = &search_by_name(\@ininames,\@iniversions,\@inisizes,\@inidates,\@inirepos,\@iniurls,$_[0]);
-	my @names    = @$p1;
-	my @versions = @$p2;
-	my @sizes    = @$p3;
-	my @dates    = @$p4;
-	my @repos    = @$p5;
-	my @urls     = @$p6;
-	for (my $i = 0; $i < @repos; $i++) {
-		&pretty_print($cols,@columns,$distroname,$names[$i],$versions[$i],$sizes[$i],$dates[$i],$repos[$i],$urls[$i]);
-	}
-	return ();
 }
 
 sub openbsd_combos {
@@ -752,20 +618,6 @@ sub combos {
                 }
         }
         return($name,$version);
-}
-
-sub combor {
-	my @chars = split //, $_[0];
-	my $name;
-	my $version;
-	for (my $i = @chars - 1; $i >= 0; $i--) {
-		if ($chars[$i] !~ /[0-9\-\.]/ && !($chars[$i] eq "i" && $chars[$i-1] eq "-" && $chars[$i+1] =~ /[6543]/)) {
-			$name = join "", @chars[0..($i)];
-			$version = join "", @chars[($i+2)..(@chars-1)];
-			last;
-		}
-	}
-	return($name,$version);
 }
 
 sub combos_freebsd {
@@ -1139,132 +991,6 @@ sub netbsd {
 		&pretty_print($cols,@columns,"NetBSD",$names[$i],$versions[$i],$sizes[$i],$dates[$i],$repos[$i],$urls[$i]);
 	}
 	return();
-}
-
-sub fedora_admin {
-# THIS is a possibility, but offers no date or size info
-	my $query = "https://admin.fedoraproject.org/pkgdb/search/package/?searchwords=".$_[0]."&operator=AND&release=19&searchon=name";
-	my @lines = split /\n/, &fetchdoc($query);
-	my @names;
-	my @versions;
-	my @dates;
-	my @sizes;
-	my @repos;
-	my @urls;
-	my $now = 0;
-	for (my $i = 0; $i<@lines; $i++) {
-		if ($lines[$i] =~ /unique_tag/) {
-			# typically, this is where most of the text processing goes:
-			# getting the info and putting it in appropriate arrays
-
-			# use subroutine "combos" if the name and version are represented as, firefox-1.0.6, with the hyphen, and the version number starting with a digit
-			my $anchor = "something";
-			($names[$now],$versions[$now]) = &combos($anchor);
-			$now++;
-			push @names,    "";
-			push @versions, "";
-			push @repos,    "";
-			push @sizes,    "";
-			push @urls,     "";
-			push @dates,    "";
-		}
-	}
-	for (my $i = 0; $i < @repos; $i++) {
-		&pretty_print($cols,@columns,"Distroname",$names[$i],$versions[$i],$sizes[$i],$dates[$i],$repos[$i],$urls[$i]);
-	}
-	return ();
-}
-
-sub template_query {
-	my $query = "url";
-	my @lines = split /\n/, &fetchdoc($query);
-	my @names;
-	my @versions;
-	my @dates;
-	my @sizes;
-	my @repos;
-	my @urls;
-	my $now = 0;
-	for (my $i = 0; $i<@lines; $i++) {
-		if ($lines[$i] =~ /unique_tag/) {
-			# typically, this is where most of the text processing goes:
-			# getting the info and putting it in appropriate arrays
-
-			# use subroutine "combos" if the name and version are represented as, firefox-1.0.6, with the hyphen, and the version number starting with a digit
-			my $anchor = "something";
-			($names[$now],$versions[$now]) = &combos($anchor);
-			$now++;
-			push @names,    "";
-			push @versions, "";
-			push @repos,    "";
-			push @sizes,    "";
-			push @urls,     "";
-			push @dates,    "";
-		}
-	}
-	for (my $i = 0; $i < @repos; $i++) {
-		&pretty_print($cols,@columns,"Distroname",$names[$i],$versions[$i],$sizes[$i],$dates[$i],$repos[$i],$urls[$i]);
-	}
-	return ();
-}
-
-sub template_listing {
-	my @ininames;
-	my @iniversions;
-	my @iniurls;
-	my @inirepos;
-	my @inisizes;
-	my @inidates;
-	my $now = 0;
-	my $distroname = "mydistro";
-	my $base = "url";
-	# prepare a list file
-	my $file = "$confdir/$distroname.list";
-	# if the list file exists and is recent, use its contents, otherwise download and parse a fresh copy
-	if (-s $file && `date +%Y-%m-%d` =~ (split / /, `ls -l $file`)[6]) {
-		open IN, $file;
-		chomp (my @lines = <IN>);
-		for (my $i = 0; $i<@lines;$i++) {
-			# get back any info that you put in the file
-			($ininames[$i],$iniversions[$i],$iniurls[$i]) = split /\t/, $lines[$i];
-		}
-		close IN;
-	} else {
-		# download fresh copy
-		my @lines = split /\n/, &fetchdoc($base."README-all.html");
-		for (my $i = 0; $i < @lines; $i++) {
-			if ($lines[$i] =~ /unique_tag/) {
-				# extract all info from the downloaded list
-				my @parts = split / /, $lines[$i];
-				# use subroutine "combos" to separate name and version number
-				($ininames[$now],$iniversions[$now]) = &combos($parts[1]);
-				$now++;
-				# any info you couldn't get, put a blank in
-				push @iniurls,  "";
-				push @inirepos, "";
-				push @inisizes, "";
-				push @inidates, "";
-			}
-		}
-		open OUT, ">$file";
-		for (my $i = 0; $i < @iniurls;$i++) {
-			# store the available info in the file
-			print OUT "$ininames[$i]\t$iniversions[$i]\t$iniurls[$i]\n";
-		}
-		close OUT;
-	}
-	# search by hand
-	my ($p1,$p2,$p3,$p4,$p5,$p6) = &search_by_name(\@ininames,\@iniversions,\@inisizes,\@inidates,\@inirepos,\@iniurls,$_[0]);
-	my @names    = @$p1;
-	my @versions = @$p2;
-	my @sizes    = @$p3;
-	my @dates    = @$p4;
-	my @repos    = @$p5;
-	my @urls     = @$p6;
-	for (my $i = 0; $i < @repos; $i++) {
-		&pretty_print($cols,@columns,$distroname,$names[$i],$versions[$i],$sizes[$i],$dates[$i],$repos[$i],$urls[$i]);
-	}
-	return ();
 }
 
 sub mandriva_combos {
