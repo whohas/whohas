@@ -1325,33 +1325,19 @@ sub fetchdoc {
 
 	my $ua = LWP::UserAgent->new;
 	$ua->env_proxy;
-        my @firstline;
-        my @response;
-        for (my $count = 0; ; ++$count) {   # termination condition inside loop
-                my $req = HTTP::Request->new(GET => $url);
-                my $res = $ua->request($req)->as_string;
-                @response = split (/\n/, $res);
-                @firstline = split (/ /, $response[0]);
-		my $restest = 0;
-		if (@firstline == 3) {
-			$restest = $firstline[1];
-		} elsif (@firstline > 3) {
-			$restest = $firstline[0];
-		}
-		if ($restest == 200 || $response[0] =~ /200 OK/) { #NB the matching expression added specifically for NetBSD package page!
-		# server response 200 is a stringent criterion, but should work
-			last;
-		} elsif ($count > 4) {   # loop termination condition
+	$ua->timeout(30);
+	for (my $count = 0; ; ++$count) {
+		my $req = HTTP::Request->new(GET => $url);
+		my $res = $ua->request($req);
+		if ($res->is_success) {
+			return $res->decoded_content;
+		} elsif ($count > 4) {
 			unless ($silent == 1) {
 				warn ("Tried fetching \"$url\" five times. Giving up.\n");
 			}
 			return ();
-			last;
 		}
 	}
-    my $end = @response - 1;
-    my $finaldoc = join ("\n", @response[14..$end]);
-    return ($finaldoc);
 }
 
 sub pretty_print {
