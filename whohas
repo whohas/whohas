@@ -79,7 +79,7 @@ if ( -s "$confdir/$conffile" ) {
 		do "$confdir/$conffile";
 	};
 	if ($@) {
-		print STDERR 'Eval of configuration caused errors. Aborting.\n';
+		print STDERR "Eval of configuration caused errors. Aborting.\n";
 		exit;
 	}
 }
