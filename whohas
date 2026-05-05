@@ -673,7 +673,6 @@ sub gentoo {
 	my @urls;
 	my @dates;
 	my @lines = split /\n/, &fetchdoc($gentoobase."/Search?search=".$_[0]);
-	my $name;
 	my @repos;
 	my @sizes;
 	my @groups;
@@ -686,7 +685,7 @@ sub gentoo {
 					} else {
 						my @parts = split /\<div\>/, $lines[$a];
 						my @dosparts = split /\//, $parts[1];
-						$dosparts[1] =~ / +$/;
+						$dosparts[1] =~ s/ +$//;
 						my $tempurl = $gentoobase."/".$dosparts[0]."/".$dosparts[1];
 						my $officialurl = $gentoobaseofficial."/".$dosparts[0]."/".$dosparts[1];
 						my @newlines = split /\n/, &fetchdoc($tempurl);
